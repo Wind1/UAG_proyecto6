@@ -1,6 +1,18 @@
 #include <stdio.h>
 #include "monitor_de_entregas.h"
 
+/* Traduce el numero de prioridad a texto legible */
+static const char *nombre_prioridad(int prioridad) {
+    if (prioridad == 1) {
+        return "ALTA";
+    } else if (prioridad == 2) {
+        return "MEDIA";
+    } else if (prioridad == 3) {
+        return "BAJA";
+    }
+    return "SIN PRIORIDAD";
+}
+
 /* Devuelve 1 si el anio es bisiesto (febrero con 29 dias), 0 si no */
 int es_bisiesto(int anio) {
     if ((anio % 4 == 0 && anio % 100 != 0) || anio % 400 == 0) {
@@ -18,7 +30,7 @@ int contar_dias(struct Fecha f) {
 
     /* 365 por cada anio completo + 1 por cada anio bisiesto que ya paso */
     dias = anios_completos * 365 + anios_completos / 4
-           - anios_completos / 100 + anios_completos / 400;
+         - anios_completos / 100 + anios_completos / 400;
 
     dias = dias + dias_antes_del_mes[f.mes - 1] + f.dia;
 
@@ -72,13 +84,17 @@ int mostrar_tareas_proximas(struct Tarea agenda[], int total, struct Fecha hoy, 
                 dif = diferencia_dias(hoy, agenda[i].fecha_entrega);
 
                 if (dif < 0) {
-                    printf("   >> VENCIDA hace %d dia(s)\n", -dif);
+                    printf("   >> Prioridad: %s | VENCIDA hace %d dia(s)\n",
+                           nombre_prioridad(agenda[i].prioridad), -dif);
                 } else if (dif == 0) {
-                    printf("   >> VENCE HOY\n");
+                    printf("   >> Prioridad: %s | VENCE HOY\n",
+                           nombre_prioridad(agenda[i].prioridad));
                 } else if (dif == 1) {
-                    printf("   >> Vence MANANA\n");
+                    printf("   >> Prioridad: %s | Vence MANANA\n",
+                           nombre_prioridad(agenda[i].prioridad));
                 } else {
-                    printf("   >> Vence en %d dias\n", dif);
+                    printf("   >> Prioridad: %s | Vence en %d dias\n",
+                           nombre_prioridad(agenda[i].prioridad), dif);
                 }
             }
         }
@@ -88,18 +104,23 @@ int mostrar_tareas_proximas(struct Tarea agenda[], int total, struct Fecha hoy, 
 
 int mostrar_tareas_vencidas(struct Tarea agenda[], int total, struct Fecha hoy) {
     int i;
+    int p;
     int dif;
     int encontradas = 0;
 
     imprimir_encabezado();
 
-    for (i = 0; i < total; i++) {
-        dif = diferencia_dias(hoy, agenda[i].fecha_entrega);
+    /* Ordenadas por prioridad: 1 (Alta), 2 (Media), 3 (Baja) */
+    for (p = 1; p <= 3; p++) {
+        for (i = 0; i < total; i++) {
+            dif = diferencia_dias(hoy, agenda[i].fecha_entrega);
 
-        if (agenda[i].estado == 0 && dif < 0) {
-            imprimir_tarea(agenda[i]);
-            printf("   >> VENCIDA hace %d dia(s)\n", -dif);
-            encontradas++;
+            if (agenda[i].estado == 0 && dif < 0 && agenda[i].prioridad == p) {
+                imprimir_tarea(agenda[i]);
+                printf("   >> Prioridad: %s | VENCIDA hace %d dia(s)\n",
+                       nombre_prioridad(agenda[i].prioridad), -dif);
+                encontradas++;
+            }
         }
     }
 
